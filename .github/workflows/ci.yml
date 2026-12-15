@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check JavaScript syntax
+        run: node --check game.js
+
+      - name: Check canvas sizes match game constants
+        run: |
+          COLS=$(grep -oP 'const COLS = \K[0-9]+' game.js)
+          ROWS=$(grep -oP 'const ROWS = \K[0-9]+' game.js)
+          BLOCK=$(grep -oP 'const BLOCK = \K[0-9]+' game.js)
+          W=$((COLS * BLOCK))
+          H=$((ROWS * BLOCK))
+          grep -q "<canvas id=\"board\" width=\"$W\" height=\"$H\"" index.html \
+            || { echo "El canvas #board debe ser ${W}x${H}"; exit 1; }
+          echo "Canvas #board OK (${W}x${H})"
+
+      - name: Check referenced files exist
+        run: |
+          test -f style.css
+          test -f game.js
+          echo "Archivos referenciados OK"
